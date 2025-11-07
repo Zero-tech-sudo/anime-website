@@ -221,13 +221,34 @@ const animeData = [
 
 // Current filter state
 let currentCategory = 'all';
+let currentType = 'all';
 let currentSearch = '';
+
+// Add type information to anime data (TV, Movie, OVA)
+animeData.forEach(anime => {
+    if (!anime.type) {
+        // Movies are usually single episode
+        if (anime.episodes === 1) {
+            anime.type = 'movie';
+        } else if (anime.episodes <= 10) {
+            anime.type = 'ova';
+        } else {
+            anime.type = 'tv';
+        }
+    }
+    
+    // Map categories to match filter genres
+    if (anime.category === 'action') anime.genres = ['action', 'adventure'];
+    else if (anime.category === 'fantasy') anime.genres = ['fantasy', 'supernatural'];
+    else if (anime.category === 'drama') anime.genres = ['drama'];
+    else if (anime.category === 'romance') anime.genres = ['romance', 'drama'];
+    else if (anime.category === 'comedy') anime.genres = ['comedy'];
+    else anime.genres = [anime.category];
+});
 
 // Get popular anime (top rated and recent)
 function getPopularAnime() {
-    // Get top 12 anime by rating, prioritizing recent ones
     const sorted = [...animeData].sort((a, b) => {
-        // First sort by rating, then by year (recent first)
         if (b.rating !== a.rating) {
             return b.rating - a.rating;
         }
@@ -236,20 +257,40 @@ function getPopularAnime() {
     return sorted.slice(0, 12);
 }
 
-// Display popular anime
-function displayPopularAnime() {
-    const popularGrid = document.getElementById('popularAnimeGrid');
-    if (!popularGrid) return;
+// Get new releases (recent anime)
+function getNewReleases() {
+    const sorted = [...animeData].sort((a, b) => b.year - a.year);
+    return sorted.slice(0, 12);
+}
+
+// Get ongoing anime (recent with many episodes)
+function getOnGoingAnime() {
+    const sorted = [...animeData]
+        .filter(a => a.year >= 2020 && a.episodes > 12)
+        .sort((a, b) => b.year - a.year);
+    return sorted.slice(0, 12);
+}
+
+// Get recent updates (latest added)
+function getRecentUpdates() {
+    const sorted = [...animeData].sort((a, b) => b.id - a.id);
+    return sorted.slice(0, 12);
+}
+
+// Display anime in grid
+function displayAnimeGrid(animeList, gridId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
     
-    const popularAnime = getPopularAnime();
-    popularGrid.innerHTML = '';
+    grid.innerHTML = '';
     
-    popularAnime.forEach(anime => {
+    animeList.forEach(anime => {
         const card = document.createElement('div');
         card.className = 'anime-card';
         card.onclick = () => openAnimeModal(anime);
         
         const firstLetter = anime.title.charAt(0).toUpperCase();
+        const episodeText = anime.episodes === 1 ? 'Movie' : `${anime.episodes} eps`;
         
         card.innerHTML = `
             <div class="anime-card-image">${firstLetter}</div>
@@ -257,24 +298,45 @@ function displayPopularAnime() {
                 <div class="anime-card-title">${anime.title}</div>
                 <div class="anime-card-meta">
                     <span class="anime-card-rating">⭐ ${anime.rating}</span>
-                    <span class="anime-card-episodes">${anime.episodes} eps</span>
+                    <span class="anime-card-episodes">${episodeText}</span>
                 </div>
             </div>
         `;
         
-        popularGrid.appendChild(card);
+        grid.appendChild(card);
     });
+}
+
+// Display popular anime
+function displayPopularAnime() {
+    displayAnimeGrid(getPopularAnime(), 'popularAnimeGrid');
+}
+
+// Display new releases
+function displayNewReleases() {
+    displayAnimeGrid(getNewReleases(), 'newReleasesGrid');
+}
+
+// Display ongoing anime
+function displayOnGoing() {
+    displayAnimeGrid(getOnGoingAnime(), 'ongoingGrid');
+}
+
+// Display recent updates
+function displayRecentUpdates() {
+    displayAnimeGrid(getRecentUpdates(), 'recentGrid');
 }
 
 // Initialize the website
 document.addEventListener('DOMContentLoaded', function() {
-    // Display popular anime
+    // Display all sections
     displayPopularAnime();
-    
-    // Display all anime
+    displayNewReleases();
+    displayOnGoing();
+    displayRecentUpdates();
     displayAnime(animeData);
     
-    // Search functionality
+    // Search functionality (hero search)
     const searchBtn = document.getElementById('searchBtn');
     const searchInput = document.getElementById('searchInput');
     
@@ -299,14 +361,64 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Category buttons
-    const categoryButtons = document.querySelectorAll('.category-btn');
-    categoryButtons.forEach(btn => {
-        btn.addEventListener('click', function() {
-            categoryButtons.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentCategory = this.getAttribute('data-category');
+    // Nav search functionality
+    const searchBtnNav = document.getElementById('searchBtnNav');
+    const searchInputNav = document.getElementById('searchInputNav');
+    
+    if (searchBtnNav) {
+        searchBtnNav.addEventListener('click', function() {
+            currentSearch = searchInputNav.value.trim();
             filterAnime();
+            document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+    
+    if (searchInputNav) {
+        searchInputNav.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                currentSearch = this.value.trim();
+                filterAnime();
+                document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+    }
+    
+    // Genre filter buttons
+    const genreButtons = document.querySelectorAll('#genreFilters .filter-btn');
+    genreButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            genreButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentCategory = this.getAttribute('data-filter');
+            filterAnime();
+        });
+    });
+    
+    // Type filter buttons
+    const typeButtons = document.querySelectorAll('#typeFilters .filter-btn');
+    typeButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            typeButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentType = this.getAttribute('data-type');
+            filterAnime();
+        });
+    });
+    
+    // Navigation links
+    const navLinks = document.querySelectorAll('.nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            navLinks.forEach(l => l.classList.remove('active'));
+            this.classList.add('active');
+            const target = this.getAttribute('href');
+            if (target.startsWith('#')) {
+                const section = document.querySelector(target);
+                if (section) {
+                    section.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
         });
     });
     
@@ -364,13 +476,23 @@ function displayAnime(animeList) {
     });
 }
 
-// Filter anime by category and search
+// Filter anime by category, type, and search
 function filterAnime() {
     let filtered = animeData;
     
-    // Filter by category
+    // Filter by genre/category
     if (currentCategory !== 'all') {
-        filtered = filtered.filter(anime => anime.category === currentCategory);
+        filtered = filtered.filter(anime => {
+            if (anime.genres) {
+                return anime.genres.includes(currentCategory) || anime.category === currentCategory;
+            }
+            return anime.category === currentCategory;
+        });
+    }
+    
+    // Filter by type
+    if (currentType !== 'all') {
+        filtered = filtered.filter(anime => anime.type === currentType);
     }
     
     // Filter by search
