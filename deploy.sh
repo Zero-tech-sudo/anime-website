@@ -1,0 +1,21 @@
+#!/bin/bash
+
+echo "🚀 Anime Website Deployment Helper"
+echo "===================================="
+echo ""
+echo "Your website files are ready!"
+echo ""
+echo "EASIEST OPTION:"
+echo "1. Go to: https://app.netlify.com/drop"
+echo "2. Drag this entire folder onto the page"
+echo "3. Get instant URL!"
+echo ""
+echo "OR use Vercel:"
+echo "1. Go to: https://vercel.com"
+echo "2. Sign up/login"
+echo "3. Click 'Add New Project' > 'Browse'"
+echo "4. Select this folder and deploy"
+echo ""
+echo "Files ready in: $(pwd)"
+echo ""
+
